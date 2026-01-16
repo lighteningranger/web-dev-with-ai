@@ -3,14 +3,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Lectures</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <title>Course Demonstrator</title>
+    <link href="./global.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-green': '#10B981',
+                        'secondary-green': '#059669',
+                        'light-green': '#D1FAE5',
+                        'white': '#FFFFFF',
+                        'gray-100': '#F3F4F6',
+                        'gray-800': '#1F2937',
+                    }
+                }
+            }
+        }
+    </script>
 </head>
-<body class="bg-green-50">
-    <div id="root" class="container mx-auto p-4">
-        <h1 class="text-2xl font-bold text-green-800 mb-4">Courses and Lectures</h1>
-        <div id="courses"></div>
-    </div>
-    <script src="/static/script.js"></script>
+<body class="bg-gray-100 font-sans antialiased">
+    <header class="bg-primary-green text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-3xl font-bold">Course Demonstrator</h1>
+            <nav>
+                <ul class="flex space-x-4">
+                    <li><a href="#" class="hover:text-light-green transition duration-300">Home</a></li>
+                    <li><a href="#" class="hover:text-light-green transition duration-300">Courses</a></li>
+                    <li><a href="#" class="hover:text-light-green transition duration-300">About</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-6 mt-8">
+        <section id="courses-section" class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Available Courses</h2>
+            <div id="courses-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Course data will be injected here by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white p-4 mt-8">
+        <div class="container mx-auto text-center">
+            <p>&copy; 2023 Course Demonstrator. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchCourses();
+        });
+
+        async function fetchCourses() {
+            try {
+                const response = await fetch('http://120.0.0.1:8000/courses'); // Updated API endpoint
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const courses = await response.json();
+                displayCourses(courses);
+            } catch (error) {
+                console.error('Error fetching courses:', error);
+                document.getElementById('courses-container').innerHTML = '<p class="text-red-500">Failed to load courses. Please try again later.</p>';
+            }
+        }
+
+        function displayCourses(courses) {
+            const coursesContainer = document.getElementById('courses-container');
+            coursesContainer.innerHTML = ''; // Clear previous content
+
+            courses.forEach(course => {
+                const courseCard = document.createElement('div');
+                courseCard.className = 'bg-light-green p-4 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300';
+
+                courseCard.innerHTML = `
+                    <h3 class="text-xl font-bold text-secondary-green mb-3">${course.course_title}</h3>
+                    <h4 class="text-lg font-semibold text-gray-800 mb-2">Lectures:</h4>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white rounded-lg shadow-sm">
+                            <thead>
+                                <tr class="bg-primary-green text-white">
+                                    <th class="py-2 px-4 text-left">Lecture No.</th>
+                                    <th class="py-2 px-4 text-left">Lecture Title</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${course.lectures.map(lecture => `
+                                    <tr class="border-b border-gray-200 hover:bg-gray-50">
+                                        <td class="py-2 px-4 text-gray-800">${lecture.lecture_no}</td>
+                                        <td class="py-2 px-4 text-gray-800">${lecture.lecture_title}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                coursesContainer.appendChild(courseCard);
+            });
+        }
+    </script>
 </body>
 </html>

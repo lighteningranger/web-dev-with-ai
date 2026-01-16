@@ -1,0 +1,137 @@
+from fastapi import FastAPI, Depends
+from pydantic import BaseModel
+from typing import List
+import sqlite3
+import os
+
+# Define the path for the SQLite database
+# Ensure the 'site' directory exists for the database
+DATABASE_DIR = "site"
+DATABASE_PATH = os.path.join(DATABASE_DIR, "courses.db")
+
+# Create the FastAPI app instance
+app = FastAPI()
+
+# Pydantic models for data validation and serialization
+class Lecture(BaseModel):
+    number: int
+    description: str
+
+class Course(BaseModel):
+    title: str
+    description: str # Placeholder as it's not directly in the DB schema
+    lectures: List[Lecture]
+
+# Function to get a database connection
+def get_db():
+    conn = sqlite3.connect(DATABASE_PATH)
+    conn.row_factory = sqlite3.Row  # Allows accessing columns by name
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+# FastAPI route to fetch courses and their lectures
+@app.get("/courses", response_model=List[Course])
+async def read_courses(db: sqlite3.Connection = Depends(get_db)):
+    cursor = db.cursor()
+
+    # Fetch all courses
+    cursor.execute("SELECT course_id, course_title FROM courses")
+    db_courses = cursor.fetchall()
+
+    courses_list = []
+    for db_course in db_courses:
+        course_id = db_course["course_id"]
+        course_title = db_course["course_title"]
+
+        # Fetch lectures for the current course
+        cursor.execute(
+            "SELECT lecture_no, lecture_description FROM lectures WHERE course_id = ?",
+            (course_id,)
+        )
+        db_lectures = cursor.fetchall()
+
+        lectures_list = [
+            Lecture(
+                number=db_lecture["lecture_no"],
+                description=db_lecture["lecture_description"]
+            )
+            for db_lecture in db_lectures
+        ]
+
+        courses_list.append(
+            Course(
+                title=course_title,
+                description=f"Explore the fundamentals and advanced topics in {course_title}.", # Generative description
+                lectures=lectures_list
+            )
+        )
+    return courses_list
+
+# Helper function to initialize the database (for demonstration purposes)
+def initialize_db():
+    os.makedirs(DATABASE_DIR, exist_ok=True)
+    conn = sqlite3.connect(DATABASE_PATH)
+    cursor = conn.cursor()
+
+    # Drop tables if they exist to ensure a clean slate for demonstration
+    cursor.execute("DROP TABLE IF EXISTS lectures")
+    cursor.execute("DROP TABLE IF EXISTS courses")
+
+    # Create courses table
+    cursor.execute('''
+        CREATE TABLE courses (
+            course_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course_title TEXT NOT NULL
+        )
+    ''')
+
+    # Create lectures table
+    cursor.execute('''
+        CREATE TABLE lectures (
+            lecture_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course_id INTEGER NOT NULL,
+            lecture_no INTEGER,
+            lecture_title TEXT NOT NULL,
+            lecture_description TEXT,
+            FOREIGN KEY (course_id) REFERENCES courses (course_id)
+        )
+    ''')
+
+    # Insert sample data
+    cursor.execute("INSERT INTO courses (course_title) VALUES (?)", ("Introduction to Web Development",))
+    course1_id = cursor.lastrowid
+    cursor.execute("INSERT INTO courses (course_title) VALUES (?)", ("Advanced Python Programming",))
+    course2_id = cursor.lastrowid
+    cursor.execute("INSERT INTO courses (course_title) VALUES (?)", ("Database Management Systems",))
+    course3_id = cursor.lastrowid
+
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course1_id, 1, "HTML Basics", "Learn the foundational elements of HTML for structuring web content."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course1_id, 2, "CSS Styling", "Dive into CSS to style your web pages with responsiveness in mind."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course1_id, 3, "JavaScript Fundamentals", "Understand the core concepts of JavaScript for interactive web experiences."))
+
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course2_id, 1, "Python Data Structures", "Explore lists, dictionaries, tuples, and sets in Python."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course2_id, 2, "Object-Oriented Python", "Master classes, objects, inheritance, and polymorphism."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course2_id, 3, "FastAPI for Web APIs", "Build robust and high-performance web APIs using FastAPI."))
+
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course3_id, 1, "SQL Basics", "Learn fundamental SQL commands for database interaction."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course3_id, 2, "Database Design", "Understand principles of relational database design and normalization."))
+    cursor.execute("INSERT INTO lectures (course_id, lecture_no, lecture_title, lecture_description) VALUES (?, ?, ?, ?)",
+                   (course3_id, 3, "NoSQL Databases", "Introduction to NoSQL concepts and popular NoSQL databases."))
+
+
+    conn.commit()
+    conn.close()
+    print(f"Database initialized and populated at {DATABASE_PATH}")
+
+# Call initialize_db() to set up the database when the script runs
+initialize_db()

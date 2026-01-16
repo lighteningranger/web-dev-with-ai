@@ -1,0 +1,17 @@
+[
+    {
+        "name": "courses",
+        "type": "table",
+        "sql": "CREATE TABLE courses (\n            course_id INTEGER PRIMARY KEY AUTOINCREMENT,\n            course_title TEXT NOT NULL\n        )"
+    },
+    {
+        "name": "sqlite_sequence",
+        "type": "table",
+        "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+    },
+    {
+        "name": "lectures",
+        "type": "table",
+        "sql": "CREATE TABLE lectures (\n            lecture_id INTEGER PRIMARY KEY AUTOINCREMENT,\n            course_id INTEGER NOT NULL,\n            lecture_no INTEGER,\n            lecture_title TEXT NOT NULL,\n            lecture_description TEXT,\n            FOREIGN KEY (course_id) REFERENCES courses (course_id)\n        )"
+    }
+]
